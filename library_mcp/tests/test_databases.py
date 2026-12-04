@@ -18,12 +18,14 @@ def libguides_env(monkeypatch):
     monkeypatch.setenv("LIBGUIDES_CLIENT_SECRET", "secret")
     monkeypatch.setattr(libguides_client, "_token", None)
 
+
 def fake_libguides(items):
     def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/1.2/oauth/token":
             return httpx2.Response(200, json={"access_token": "t", "expires_in": 3600})
         assert request.headers["Authorization"] == "Bearer t"
         return httpx2.Response(200, json=items)
+
     return httpx2.MockTransport(handler)
 
 
@@ -32,7 +34,7 @@ def test_mapping_drops_hidden_records_and_private_fields():
     assert "Hidden Test Database" not in [r.name for r in records]
     dump = " ".join(r.model_dump_json() for r in records).lower()
     assert "password" not in dump and "do not share" not in dump
-    assert "<p>" not in dump 
+    assert "<p>" not in dump
 
 
 @pytest.mark.anyio

@@ -45,6 +45,8 @@ async def sync(con, transport: httpx2.AsyncBaseTransport | None = None) -> int:
         raise LibGuidesError("LibGuides returned no usable databases; keeping the existing list.")
     if old and len(records) < old * 0.5:
         raise LibGuidesError(
-            f"The new list ({len(records)}) is under half the old one ({old}); keeping the old list.")
+            f"The new list ({len(records)}) is under half the old one ({old}); "
+            "keeping the old list."
+        )
     databases_db.replace_all(con, records)
     return len(records)

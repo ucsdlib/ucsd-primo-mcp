@@ -1,12 +1,12 @@
 import asyncio
 import logging
+import time
 
 import httpx2
 
 from library_mcp.config import get_settings
 from library_mcp.models import Record, SearchResult
 from library_mcp.safety import clean_query, tidy
-import time
 
 _CACHE: dict[tuple[str, int], tuple[float, SearchResult]] = {}
 _INFLIGHT: dict[tuple[str, int], asyncio.Task[SearchResult]] = {}

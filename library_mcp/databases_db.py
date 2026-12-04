@@ -7,8 +7,14 @@ from library_mcp.models import DatabaseRecord
 DB = Path(__file__).resolve().parent.parent / "data" / "databases.db"
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS databases (database_id INTEGER PRIMARY KEY, name TEXT NOT  NULL,record_json TEXT NOT NULL);
-CREATE VIRTUAL TABLE IF NOT EXISTS databases_fts USING fts5(name, alt_names, description, subjects, types);
+CREATE TABLE IF NOT EXISTS databases (
+    database_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    record_json TEXT NOT NULL
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS databases_fts USING fts5(
+    name, alt_names, description, subjects, types
+);
 CREATE TABLE IF NOT EXISTS sync_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -27,14 +33,26 @@ def replace_all(con: sqlite3.Connection, records: list[DatabaseRecord]) -> None:
         con.execute("DELETE FROM databases")
         con.execute("DELETE FROM databases_fts")
         for r in records:
-            con.execute("INSERT INTO databases(database_id, name, record_json) VALUES (?, ?, ?)",
-                        (r.database_id, r.name, r.model_dump_json()))
+            con.execute(
+                "INSERT INTO databases(database_id, name, record_json) VALUES (?, ?, ?)",
+                (r.database_id, r.name, r.model_dump_json()),
+            )
             con.execute(
                 "INSERT INTO databases_fts(rowid, name, alt_names, description, subjects, types) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
-                (r.database_id, r.name, " ".join(r.alt_names), r.description," ".join(r.subjects), " ".join(r.types)))
+                (
+                    r.database_id,
+                    r.name,
+                    " ".join(r.alt_names),
+                    r.description,
+                    " ".join(r.subjects),
+                    " ".join(r.types),
+                ),
+            )
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        con.execute("INSERT OR REPLACE INTO sync_meta(key, value) VALUES ('last_synced', ?)", (stamp,))
+        con.execute(
+            "INSERT OR REPLACE INTO sync_meta(key, value) VALUES ('last_synced', ?)", (stamp,)
+        )
 
 
 def count(con: sqlite3.Connection) -> int:
@@ -62,5 +80,7 @@ def search(con: sqlite3.Connection, text: str, limit: int = 5) -> list[DatabaseR
 
 
 def get(con: sqlite3.Connection, database_id: int) -> DatabaseRecord | None:
-    row = con.execute("SELECT record_json FROM databases WHERE database_id = ?",(database_id,)).fetchone()
+    row = con.execute(
+        "SELECT record_json FROM databases WHERE database_id = ?", (database_id,)
+    ).fetchone()
     return DatabaseRecord.model_validate_json(row["record_json"]) if row else None

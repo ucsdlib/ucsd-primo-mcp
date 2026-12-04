@@ -11,8 +11,9 @@ class MockLibGuides(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "Not found"})
         form = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         if "client_id=mock-id" in form and "client_secret=mock-secret" in form:
-            return self.reply(200, {"access_token": "mock-token", "token_type": "Bearer",
-                                    "expires_in": 3600})
+            return self.reply(
+                200, {"access_token": "mock-token", "token_type": "Bearer", "expires_in": 3600}
+            )
         self.reply(401, {"error": "invalid_client"})
 
     def do_GET(self):

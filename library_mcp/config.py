@@ -4,7 +4,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
@@ -34,7 +33,7 @@ def get_settings() -> Settings:
         primo_tab=os.getenv("PRIMO_TAB", ""),
         primo_scope=os.getenv("PRIMO_SCOPE", ""),
         primo_discovery_url=os.getenv("PRIMO_DISCOVERY_URL", ""),
-        libguides_api_base= os.getenv("LIBGUIDES_API_BASE",""),
-        libguides_client_id= os.getenv("LIBGUIDES_CLIENT_ID",""),
-        libguides_client_secret= os.getenv("LIBGUIDES_CLIENT_SECRET","")
+        libguides_api_base=os.getenv("LIBGUIDES_API_BASE", ""),
+        libguides_client_id=os.getenv("LIBGUIDES_CLIENT_ID", ""),
+        libguides_client_secret=os.getenv("LIBGUIDES_CLIENT_SECRET", ""),
     )

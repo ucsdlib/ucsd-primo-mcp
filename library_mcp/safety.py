@@ -1,4 +1,5 @@
-import re, html
+import html
+import re
 from typing import overload
 
 MAX_FIELD_CHARS = 300
@@ -22,6 +23,7 @@ def tidy(text: str | None) -> str | None:
         return None
     text = " ".join(_CONTROL_CHARS.sub(" ", text).split())
     return text[:MAX_FIELD_CHARS]
+
 
 def plain_text(text: str, limit: int = 500) -> str:
     """Turn HTML-ish library text into short plain text: no tags, no email addresses."""

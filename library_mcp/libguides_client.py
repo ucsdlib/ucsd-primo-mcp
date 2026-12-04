@@ -11,6 +11,7 @@ class LibGuidesError(Exception):
 
 _token: tuple[str, float] | None = None
 
+
 async def _get_token(client: httpx2.AsyncClient) -> str:
     global _token
     if _token and _token[1] > time.monotonic() + 60:
@@ -18,9 +19,11 @@ async def _get_token(client: httpx2.AsyncClient) -> str:
     s = get_settings()
     response = await client.post(
         f"{s.libguides_api_base}/1.2/oauth/token",
-        data={"client_id": s.libguides_client_id,
+        data={
+            "client_id": s.libguides_client_id,
             "client_secret": s.libguides_client_secret,
-            "grant_type": "client_credentials"},
+            "grant_type": "client_credentials",
+        },
     )
     if response.status_code != 200:
         raise LibGuidesError("LibGuides rejected the API credentials. Check the app in LibApps.")
@@ -37,7 +40,9 @@ async def fetch_az_databases(transport: httpx2.AsyncBaseTransport | None = None)
             token = await _get_token(client)
             response = await client.get(
                 f"{s.libguides_api_base}/1.2/az",
-                params={"expand": "az_types,subjects"},  # check the options on your Endpoints 1.2 page
+                params={
+                    "expand": "az_types,subjects"
+                },  # check the options on your Endpoints 1.2 page
                 headers={"Authorization": f"Bearer {token}"},
             )
     except httpx2.TimeoutException as err:
