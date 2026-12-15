@@ -27,7 +27,7 @@ async def search_catalogue(
         Field(min_length=2, max_length=200, description="Search words, e.g. 'climate adaptation'"),
     ],
     limit: Annotated[
-        int, Field(ge=1, le=10, description="Number of results, 1-10. Sorted by relevance to query")
+        int, Field(ge=1, le=10, description="Number of results. Max limit is 50. Sorted by relevance to query")
     ] = 5,
 ) -> SearchResult:
     """Search the library catalogue (UCLS).
