@@ -14,15 +14,15 @@ def clean_query(text: str) -> str:
 
 
 @overload
-def tidy(text: str) -> str: ...
+def tidy(text: str, limit=MAX_FIELD_CHARS) -> str: ...
 @overload
-def tidy(text: None) -> None: ...
-def tidy(text: str | None) -> str | None:
+def tidy(text: None, limit=MAX_FIELD_CHARS) -> None: ...
+def tidy(text: str | None, limit=MAX_FIELD_CHARS) -> str | None:
     """Trim and shorten untrusted metadata before it reaches the AI."""
     if text is None:
         return None
     text = " ".join(_CONTROL_CHARS.sub(" ", text).split())
-    return text[:MAX_FIELD_CHARS]
+    return text[:limit]
 
 
 def plain_text(text: str, limit: int = 500) -> str:

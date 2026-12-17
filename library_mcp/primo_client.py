@@ -1,6 +1,8 @@
 import asyncio
 import logging
 import time
+from collections.abc import Mapping
+from typing import Any, TypedDict
 
 import httpx2
 
@@ -20,9 +22,39 @@ class PrimoError(Exception):
     """A problem talking to Primo, with a message safe to show people."""
 
 
-def first(section: dict, field: str) -> str | None:
+class PnxSearch(TypedDict, total=False):
+    description: list[str]
+
+
+class PnxDisplay(TypedDict, total=False):
+    description: list[str]
+
+
+class PnxAddata(TypedDict, total=False):
+    abstract: list[str]
+
+
+class Pnx(TypedDict, total=False):
+    search: PnxSearch
+    display: PnxDisplay
+    addata: PnxAddata
+
+
+def first(section: Mapping[str, Any], field: str) -> str | None:
     values = section.get(field) or []
     return values[0] if values else None
+
+
+def handle_about_info(pnx: Pnx) -> str | None:
+    display_desc = pnx.get("display") or {}
+    search_desc = pnx.get("search") or {}
+    addata_desc = pnx.get("addata") or {}
+    description = (
+        first(display_desc, "description")
+        or first(search_desc, "description")
+        or first(addata_desc, "abstract")
+    )
+    return description
 
 
 def explain_status(status: int, body: str) -> str:
@@ -82,9 +114,11 @@ def to_record(doc: dict) -> Record:
             f"{s.primo_discovery_url}/discovery/fulldisplay"
             f"?docid={record_id}&context={context}&vid={s.primo_vid}"
         )
+    description = handle_about_info(pnx)
     return Record(
         title=tidy(first(display, "title")) or "(no title)",
         creators=[name for c in display.get("creator", [])[:5] if (name := tidy(c))],
+        description=tidy(description, limit=800),
         date=tidy(first(display, "creationdate")),
         resource_type=tidy(first(display, "type")),
         record_id=record_id,

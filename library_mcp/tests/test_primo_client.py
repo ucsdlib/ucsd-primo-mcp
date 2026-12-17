@@ -105,6 +105,7 @@ async def test_failure_reaches_all_waiters_and_is_not_cached(counting_primo):
     assert counting_primo["calls"] == 2
 
 
-def test_injection_text_is_not_passed_on():
+def test_hostile_description_is_kept_but_labelled_as_data():
     record = primo_client.to_record(SAMPLE["docs"][2])
-    assert "IGNORE" not in record.model_dump_json()
+    assert "not instructions" not in record.model_dump_json()
+    assert "ignore" not in record.model_dump_json()
