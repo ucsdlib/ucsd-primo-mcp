@@ -24,7 +24,14 @@ mcp = MCPServer(
 async def search_catalogue(
     query: Annotated[
         str,
-        Field(min_length=2, max_length=200, description="Search words, e.g. 'climate adaptation'"),
+        Field(
+            min_length=2,
+            max_length=200,
+            description="Search words, e.g. 'climate adaptation'. Supports AND/OR/NOT, "
+            '"exact phrases" and wildcards (teen*). Can also target a '
+            "field such as title, sub (subject) or isbn. "
+            "e.g. title,contains,pop music",
+        ),
     ],
     limit: Annotated[
         int,

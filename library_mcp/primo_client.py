@@ -8,7 +8,7 @@ import httpx2
 
 from library_mcp.config import get_settings
 from library_mcp.models import Record, SearchResult
-from library_mcp.safety import clean_query, tidy
+from library_mcp.safety import build_primo_query, tidy
 
 _CACHE: dict[tuple[str, int], tuple[float, SearchResult]] = {}
 _INFLIGHT: dict[tuple[str, int], asyncio.Task[SearchResult]] = {}
@@ -79,7 +79,7 @@ async def search_primo_raw(
         "vid": s.primo_vid,
         "tab": s.primo_tab,
         "scope": s.primo_scope,
-        "q": f"any,contains,{query}",
+        "q": f"{query}",
         "limit": limit,
         "offset": 0,
         "lang": "eng",
@@ -150,7 +150,7 @@ async def _fetch(
 async def search_catalogue(
     query: str, limit: int, transport: httpx2.AsyncBaseTransport | None = None
 ) -> SearchResult:
-    cleaned = clean_query(query)
+    cleaned = build_primo_query(query)
     if transport is not None:
         return await _fetch(cleaned, limit, transport)
 

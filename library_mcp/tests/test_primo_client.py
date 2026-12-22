@@ -30,6 +30,20 @@ async def test_search_builds_records_and_sends_key_in_header(primo_env):
 
 
 @pytest.mark.anyio
+async def test_field_query_reaches_primo_unchanged(primo_env):
+    seen = {}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen["q"] = request.url.params.get("q")
+        return httpx2.Response(200, json=SAMPLE)
+
+    q = "title,contains,pop music,AND;sub,contains,korean"
+    await primo_client.search_catalogue(q, 3, transport=httpx2.MockTransport(handler))
+
+    assert seen["q"] == q
+
+
+@pytest.mark.anyio
 async def test_daily_quota_gives_friendly_message(primo_env):
     def handler(request):
         return httpx2.Response(429, text="<errorCode>DAILY_THRESHOLD</errorCode>")
@@ -72,14 +86,15 @@ async def test_cache_is_bounded_and_prunes_expired(counting_primo, monkeypatch):
     for i in range(6):
         await primo_client.search_catalogue(f"query {i}", 3)
     assert len(primo_client._CACHE) <= 3
-    assert ("query 5", 3) in primo_client._CACHE  # newest kept
-    assert ("query 0", 3) not in primo_client._CACHE  # oldest evicted
+    assert ("any,contains,query 5", 3) in primo_client._CACHE  # newest kept
+    assert ("any,contains,query 0", 3) not in primo_client._CACHE  # oldest evicted
 
     monkeypatch.setattr(primo_client, "CACHE_SECONDS", -1)  # next entry is born expired
     await primo_client.search_catalogue("stale one", 3)
     monkeypatch.setattr(primo_client, "CACHE_SECONDS", 300)
     await primo_client.search_catalogue("fresh one", 3)
-    assert ("stale one", 3) not in primo_client._CACHE
+    assert ("any,contains,stale one", 3) not in primo_client._CACHE
+    assert ("any,contains,fresh one", 3) in primo_client._CACHE
 
 
 @pytest.mark.anyio
