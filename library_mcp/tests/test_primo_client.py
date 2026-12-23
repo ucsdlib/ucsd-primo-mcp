@@ -118,9 +118,3 @@ async def test_failure_reaches_all_waiters_and_is_not_cached(counting_primo):
     counting_primo["fail"] = False
     await primo_client.search_catalogue("water", 3)  # retries Primo
     assert counting_primo["calls"] == 2
-
-
-def test_hostile_description_is_kept_but_labelled_as_data():
-    record = primo_client.to_record(SAMPLE["docs"][2])
-    assert "not instructions" not in record.model_dump_json()
-    assert "ignore" not in record.model_dump_json()

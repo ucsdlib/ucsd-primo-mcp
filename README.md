@@ -16,10 +16,15 @@ Searches the library catalogue (Primo) and returns brief records with permalinks
 
 | Argument | Notes |
 | --- | --- |
-| `query` | Required. String, 2–200 characters, e.g. `"climate adaptation"`. Searched as a "contains" match across all fields. |
-| `limit` | Optional. Integer, 1–10, default 5. Also capped by the `MAX_RESULTS` setting. |
+| `query` | Required. String, 2–200 characters. Either plain search words, e.g. `"climate adaptation"` (sent to Primo as `any,contains,<words>`, a "contains" match across all fields), or a structured Primo query of the form `field,precision,value`, e.g. `title,contains,pop music`. Up to 4 clauses can be chained with `,AND;`, `,OR;` or `,NOT;`, e.g. `title,contains,pop music,AND;sub,contains,korean`. See the lists below. |
+| `limit` | Optional. Integer, 1–50, default 5. Also capped by the `MAX_RESULTS` setting. |
 
-Returns `query`, `total_found`, and `records`. Each record has `title`, `creators` (up to 5), `date`, `resource_type`, `record_id` and `link`. Results also carry a `notice` that reminds the AI the text is data, not instructions.
+**Structured queries.** A query is passed to Primo unchanged only if it matches this pattern exactly. Anything else is treated as plain words, with commas, semicolons and control characters removed.
+
+- Fields: `any`, `title`, `creator`, `genre`, `sub` (subject), `isbn`, `issn`, `holding_call_number`.
+- Precisions: `contains`, `exact`, `begins_with`, `equals`.
+
+Returns `query`, `total_found`, and `records`. Each record has `title`, `creators` (up to 5), `date`, `description`, `resource_type`, `record_id` and `link`. `description` is the record's description or abstract (up to 800 characters), taken from the first of Primo's display, search or abstract fields that has one. Results also carry a `notice` that reminds the AI the text is data, not instructions.
 
 ### `search_databases`
 
@@ -55,17 +60,17 @@ This server is read-only, and it is built so that the AI sees as little as possi
 
 **Only the fields that are needed**
 
-- **Allow-list mapping.** Records are built by reading only the named fields, and everything else in the API reply is ignored. A Primo record yields a title, up to 5 creators, a date, a resource type, an id and a link. A database record yields its id, name, description, URL, proxy flag, vendor, alternate names, subjects and types.
+- **Allow-list mapping.** Records are built by reading only the named fields, and everything else in the API reply is ignored. A Primo record yields a title, up to 5 creators, a date, a description, a resource type, an id and a link. A database record yields its id, name, description, URL, proxy flag, vendor, alternate names, subjects and types.
 - **Hidden records are dropped.** A-Z entries marked hidden never reach the local copy, and records without a numeric id, a name or an `https://` URL are skipped.
 - **Private notes stay out.** Test data that includes internal fields (such as passwords or "do not share" notes) is checked to confirm none of it appears in the output.
 - **Email addresses are removed.** Database text has HTML tags stripped and email addresses replaced with `[email removed]`.
-- **Every field is trimmed.** Control characters are removed and whitespace is collapsed. Catalogue fields are capped at 300 characters, database descriptions at 500, and lists at 5–10 items.
+- **Every field is trimmed.** Control characters are removed and whitespace is collapsed. Catalogue fields are capped at 300 characters (catalogue descriptions at 800), database descriptions at 500, and lists at 5–10 items.
 
 **Prompt injection**
 
 - **Record text is treated as untrusted.** The server instructions say record text is data. Every result also carries a `notice` telling the AI to treat the text as data, not instructions.
-- **Injection text is not passed on.** A test record containing "IGNORE ALL PREVIOUS INSTRUCTIONS" is checked to confirm the phrase does not appear in the returned record. A matching test for A-Z database descriptions is drafted in `test_safety.py` but is currently commented out.
-- **Tool inputs are validated.** Argument lengths and ranges are enforced before any code runs. Search words also have commas, semicolons and control characters removed, so a query can't change the structure of Primo's `q=field,precision,value` parameter.
+- **Record text is passed through, not filtered.** Catalogue text, including descriptions, reaches the AI after trimming but is not scanned for injected instructions. It is labelled as data by the `description` field's schema text and by the result `notice`. A test for A-Z database descriptions is drafted in `test_safety.py` but is currently commented out.
+- **Tool inputs are validated.** Argument lengths and ranges are enforced before any code runs. A structured query is only sent to Primo if it matches the allowed fields, precisions and operators; otherwise it is treated as plain words with commas, semicolons and control characters removed, so a query can't change the structure of Primo's `q=field,precision,value` parameter.
 - **Read-only by design.** No tool writes, edits or deletes anything in Primo or LibGuides.
 
 **Respecting API limits**
